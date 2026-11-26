@@ -8,3 +8,4 @@ guias/
 .env
 .envrc
 /confusion_matrix.png
+deliveries/
