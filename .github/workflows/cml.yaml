@@ -163,5 +163,7 @@ jobs:
           # Despliegue de la Web
           kubectl apply -f web-deployment.yaml
           kubectl apply -f web-service.yaml
+          # Monitorización de la API con Managed Prometheus
+          kubectl apply -f pod-monitoring.yaml
           # Con la etiqueta :latest el manifiesto no cambia, así que forzamos que los pods bajen la imagen nueva
           kubectl rollout restart deployment/mlops-api-deployment deployment/mlops-web-deployment
