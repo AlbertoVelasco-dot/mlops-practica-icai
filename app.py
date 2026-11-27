@@ -1,8 +1,17 @@
 import joblib
 import numpy as np
 import uvicorn
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, generate_latest
 from pydantic import BaseModel
+
+# Contador de predicciones por especie, expuesto en /metrics para Prometheus
+PREDICTION_COUNTER = Counter(
+    "iris_prediction_count",
+    "Contador de predicciones del modelo Iris por especie",
+    ["species"],
+)
+SPECIES_MAP = {0: "setosa", 1: "versicolor", 2: "virginica"}
 
 # Cargar el modelo entrenado
 try:
@@ -27,6 +36,11 @@ class PredictionResponse(BaseModel):
     prediction: int
 
 
+@app.get("/metrics")
+def metrics():
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+
 @app.post("/predict", response_model=PredictionResponse)
 def predict(request: PredictionRequest):
     if model is None:
@@ -41,9 +55,14 @@ def predict(request: PredictionRequest):
 
         # Realizar la predicción
         prediction = model.predict(features)
+        prediction_int = int(prediction[0])
+
+        # Incrementar el contador de la especie predicha
+        species = SPECIES_MAP.get(prediction_int, "unknown")
+        PREDICTION_COUNTER.labels(species=species).inc()
 
         # Devolver la predicción en formato JSON
-        return {"prediction": int(prediction[0])}
+        return {"prediction": prediction_int}
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
